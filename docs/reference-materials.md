@@ -50,6 +50,20 @@
 | R36 | Studio0808 獨立工具（影音下載器 + AI 字幕工廠） | 免安裝 Windows 工具，本地 Whisper 聽寫(自訂詞庫/VAD/無卡降CPU) | 🟡 部分採用（借概念，無 repo 無碼） | ✅Whisper prompt 自訂詞庫→加進我們 asr.js 提升辨識(低成本)；🔭VAD 噪音過濾(呼應hands-free)。⛔下載器/ETA/本地GPU降級無關 |
 | R37 | debpalash/OmniVoice-Studio | Tauri+FastAPI 本地語音工作室：3秒聲音克隆(646語言)/配音/分離/多引擎TTS(FSL授權) | 🟡 部分採用（借架構，重型不整合） | ✅可插拔 TTS 後端註冊表(做 Edge-TTS 升級時採用，如 llm.js 抽象)；🔭角色專屬克隆聲線(重型,Edge-TTS 仍近期首選)。⛔配音/分離/浮水印超範圍；FSL 非標準開源禁競品 |
 | R38 | AI 即時翻譯會議軟體（FB 貼文，無 repo） | STT→TTS pipeline 延遲優化：~400ms 字幕先出→校正→~800ms 發聲，句界分塊 | 🟡 部分採用（借 pipeline/UX 概念） | ✅文字先出串流+句界分塊 TTS(縮短 time-to-first-audio,適用未來對嘴)；✅~400ms 延遲預算心智模型。⛔翻譯/會議/交友功能超範圍 |
+| R39 | AIDC-AI/Pixelle-Video | 全自動短視頻生成引擎(Apache-2.0, ComfyUI, 文案/畫面/語音/合成四模組) | ⛔ 大致不採用（類別不同） | 離線「做影片」生產工具 vs 我們即時桌面助手。✅四模組可插拔架構驗證我們 TTS/LLM 可插拔方向；✅提醒:釘 edge-tts 版本+預期不穩+後備。🔭一句主題生短片超範圍 |
+| R40 | KittenML/KittenTTS | 超輕量 ONNX TTS(Apache-2.0, 25–80MB, 純CPU, 8語音, 英文only) | 🟡 觀望（概念超合、因只英文暫不整合） | ✅ONNX Runtime Web 可在 renderer 內離線跑→餵現有音量對嘴、可當第三後端「離線」。⛔只英文→不能當繁中主聲線。等多語言再回看；整合需 onnxruntime-web+打包模型 |
+| R41 | Google Cloud TTS（來源：topmediai 行銷部落格） | 雲端會回音訊 TTS(Neural2/WaveNet, 含zh-TW, 需GCP金鑰付費) | 🔭 觀望（可當選配後端，現不採用） | 我們可插拔後端可輕鬆加(fetch+base64,無新依賴,同R37 OpenAI路數)。⛔需付費金鑰、Edge-TTS免費已滿足→現不採用。部落格本身=行銷不採 |
+| R42 | 窮人版中文 TTS 工具（張肖恩, FB, 免安裝exe無源碼） | Edge-TTS 包裝(借Edge語音免Azure)+聲音預設「衣帽間」 | ⛔ 大致不採用（＝我們已做的Edge包裝） | 本質同我們 Step1 Edge-TTS，無新技術、無源碼。🔭唯一小點子:聲音預設(具名voice/語速/音調下拉快切)，單角色助手需求低 |
+| R43 | AI 女友 one-shot 提示詞（Gemini 3 建網頁App） | React/Tailwind 女友聯絡人App:Gemini對話+Gemini TTS女聲+生圖自拍+Firebase | ⛔ 大致不採用（類別不同） | 瀏覽器AI女友App(生成2D圖/自拍/Firebase) vs 我們桌面Live2D。✅印證:Gemini TTS 女聲=選配後端(R41)、個性→system prompt(R22/C)。⛔生圖/Firebase/多角色聯絡人超範圍 |
+| R44 | dryade36513/RealVoice-Text-to-Speech | 桌面 TTS 工具(Microsoft神經網=Edge-TTS)，混BGM/控音高語速/淡出 | ⛔ 大致不採用（＝Edge-TTS包裝） | 又一個 Edge-TTS 包裝、內容創作取向，同 R42。無新技術。🔭僅沾邊:混BGM+淡出(做旁白用,即時對話不需要) |
+| R45 | NativeSpeak（native-speak, Vercel） | 純前端離線 Web TTS(用瀏覽器speechSynthesis)+逐字高亮+PWA | ⛔ 大致不採用（＝我們browser後備） | 底層=browser speechSynthesis(我們的離線後備),作者自承聲音機器人→印證我們Edge主聲線。🔭小點子:逐字高亮(karaoke),Edge可用metadataStream字邊界做 |
+| R46 | OpenMOSS/MOSS-TTS-Nano | 0.1B 多語(含中文)小TTS,ONNX Runtime Web可瀏覽器內跑,串流/CPU/聲音克隆 | 🟡 觀望（最佳離線中文TTS候選,授權待明朗） | **更新取代R32悲觀看法**:新ONNX版快、可在renderer內離線跑、支援中文→勝KittenTTS(R40只英文)。⚠️README稱尚未授權散布→不能打包,等授權。日後要離線中文語音的首選評估 |
+| R47 | NVIDIA PersonaPlex-7B-v1 | 全雙工 speech-to-speech 對話模型(邊聽邊說,跳過ASR→LLM→TTS,零樣本persona,開源) | 🔭 北極星（超範圍,長期方向） | 自然對話節奏/hands-free/barge-in 的下一代方向(呼應R17/R23)。⛔7B重型需GPU、整套架構重寫→超出輕量助手現範圍。當長期北極星 |
+| R48 | 線上 TTS 網站(text-to-speech.online / luvvoice.com) | 消費者線上 TTS SaaS(輸入文字選語音下載)，底層Azure/Edge neural | ⛔ 不採用（消費者網站,無源碼/API） | 給人用的網頁服務,底層=我們已有的Edge/雲端neural voices。無可搬技術。TTS 線新訊號已飽和 |
+| R49 | netease-youdao/Confucius4(-TTS)（子曰4） | 聲音克隆TTS:跨語種無口音,3秒克隆,14語言,真開源權重54GB本地跑 | 🔭 觀望（頂規克隆北極星,太重超範圍） | ✅亮點:跨語種克隆無口音+真開源(含中文)。⛔54GB需GPU→不可能打包進輕量桌寵。務實仍Edge(主)+MOSS-TTS-Nano(離線R46)。當高品質克隆北極星(同R37方向) |
+| R50 | 從零打造地端AI助理（FB攻略,Pi Agent+LM Studio/Ollama+Whisper+GPT-SoVITS） | DIY 全地端語音助理引擎教學 | ⛔ 大致不採用（不同架構DIY） | ✅印證我們自寫輕量agent路線(作者也避OpenClaw/Hermes臃腫=技術負債)。✅LM Studio開OpenAI相容API→我們openai provider指過去即用,無需改碼。⛔Pi Agent我們已有/GPT-SoVITS克隆超範圍 |
+| R51 | OpenRouter | 統一API閘道:一組key呼叫上百模型(29免費),OpenAI相容,免費模型支援工具呼叫 | ✅ 採用（已支援,無需改碼） | 我們「OpenAI相容」provider 把 baseUrl 指 openrouter.ai/api/v1 即用→免費+支援tool的雲端LLM選項(本地Ollama之外)。agent 已有不支援工具自動降級。🔭可選:README/設定加使用提示 |
+| R52 | OpenBMB/VoxCPM(2) | 2B tokenizer-free TTS:30語言+9中文方言,Voice Design,可控克隆,48kHz,Apache-2.0 | 🟡 部分採用（借整合路徑；模型GPU重型觀望） | ⛔2B/8GB VRAM/CUDA→塞不進輕量桌寵。✅授權Apache-2.0比R46乾淨。★關鍵:可用vLLM-Omni起 OpenAI相容 /v1/audio/speech →我們只要加 `openai-speech` 後端(純fetch零依賴)就能接自架VoxCPM2/MOSS/OpenAI TTS |
 
 ---
 
@@ -399,6 +413,7 @@
   - 🔭 **VAD 噪音過濾**：過濾雜訊、切有效語音；可改善目前「整段錄音直送」，並呼應 hands-free/barge-in（R17/R23）。中型新增。
   - ⛔ **無顯卡降 CPU**：本地 Whisper 才需要；我們走雲端，不適用（「優雅降級」原則我們已有：agent 不支援工具自動降純對話）。
   - ⛔ 影音下載器、即時進度/ETA UI（ASR 快不需要）、下載站本身。
+- **（後續更新，同產品新版公告）**：Studio0808 影音工作站續更——新增時間片段下載/深淺主題/快捷鍵/日誌ETA/VAD修復/Edge-TTS 更新修復，並列 GPT-SoVITS 聲音複製、RVC 變聲、聲音模型訓練。對我們**無新增可採用項**：Whisper prompt 仍是唯一要點（上方已記）；聲音複製/變聲屬影音創作重型、超範圍（複製方向見 R37/R46）。
 - **決定**：🟡 部分採用（借「Whisper prompt 詞庫」直接套；VAD 觀望）。
 - **落實 / 後續**：可順手在 `asr.js` + 設定面板加「轉寫詞庫(prompt)」欄位（小修）；VAD 併入未來 hands-free 評估。
 ### R37 — debpalash/OmniVoice-Studio · https://github.com/debpalash/OmniVoice-Studio
@@ -424,6 +439,147 @@
   - ⛔ 翻譯/會議/交友功能超出範圍；「AI 陪伴」與我們助手性質沾邊但屬他們延伸方向、非可搬。
 - **決定**：🟡 部分採用（借「串流文字先出 + 句界分塊 TTS + 延遲預算」概念）。
 - **落實 / 後續**：做 Edge-TTS 對嘴時，採「LLM 串流顯示 + 句界分塊合成播放」降低感知延遲；agent 之後可評估串流回傳（含 tool-calling 較複雜，列 backlog）。
+### R39 — AIDC-AI/Pixelle-Video · https://github.com/AIDC-AI/Pixelle-Video
+- **類型**：全自動短視頻生成引擎（Apache-2.0）。輸入主題→文案→AI 生圖/生視頻→TTS 旁白（+音色克隆）→BGM→合成 MP4。Python/Streamlit、基於 ComfyUI、本地+雲端模型（Ollama/通義/GPT/DeepSeek；ComfyUI/RunningHub；Edge-TTS/Index-TTS）。含數字人口播、圖生視頻、動作遷移。
+- **與本專案關聯**：**產品類別完全不同**——離線批次「做影片」的內容生產工具 vs VTube 即時桌面 Live2D 對話助手。整體不適用。
+- **分析（採用 / 不採用）**：
+  - ⛔ 主體（影片生成流水線、ComfyUI/生圖/生視頻/數字人）超出即時桌寵助手範圍，不採用。
+  - ✅ **架構驗證**：文案/畫面/語音/合成四模組、每模組可換本地/雲端模型——**再次驗證我們「可插拔 TTS 後端(Step1/R37)＋LLM 抽象層」方向正確**（無新東西可搬）。
+  - ✅ **實用小提醒**：更新日誌「鎖定 edge-tts 版本修復 TTS 服務不穩定」→ 印證我們用 msedge-tts 該**釘住版本、預期 MS 服務偶有不穩、備妥後備**（browser 後備已對應）。可考慮在 package.json 把 msedge-tts 由 `^2.0.6` 改鎖定確切版本。
+  - 🔭 若未來想加「一句主題→生一支短片」功能＝超出範圍。
+- **決定**：⛔ 大致不採用（類別不同）；僅取「可插拔架構驗證」與「TTS 依賴釘版本+後備」兩個小提醒。
+- **落實 / 後續**：無新功能。可選微調：把 msedge-tts 依賴改鎖定確切版本以求穩定。
+### R40 — KittenML/KittenTTS · https://github.com/KittenML/KittenTTS （Web demo: clowerweb.github.io/kitten-tts-web-demo）
+- **類型**：超輕量開源 TTS，基於 **ONNX**，Apache-2.0。15–80M 參數、**25–80MB**、**純 CPU 無需 GPU**、8 種語音（Bella/Jasper/Luna…）、24kHz、自帶文字預處理（數字/貨幣/單位）。官方庫為 Python(pip)；社群有 **ONNX Runtime Web** demo（瀏覽器內跑）。**僅支援英文**（多語言在 roadmap、KittenASR 也在 roadmap）。
+- **與本專案關聯**：我們剛做可插拔 TTS 後端（Step1/R37），KittenTTS 概念上很契合「離線後端」——但語言是硬限制。
+- **分析（採用 / 不採用）**：
+  - ✅ **概念超契合**：ONNX Runtime **Web** 版可在 Electron/Chromium renderer 內直接推理→**完全離線、回音訊**，正好接我們現有 Web Audio 音量對嘴；可作第三個 `speech.provider='kitten'`（離線）於 edge/browser 之外。Apache-2.0、25MB(int8) 可打包。
+  - ⛔ **決定性限制：只英文**。VTube 是繁中助手，**不能當主聲線** → 現在不整合。
+  - 🔭 待其多語言模型釋出再回看；或作「英文/完全離線」情境選配。
+  - 整合路徑（若日後）：加 `onnxruntime-web` 依賴 + 打包 ONNX 模型(~25MB) + renderer 推理 → 接可插拔後端。中等成本。
+  - 印證輕量 CPU TTS 版圖（R32 MOSS-TTS-Nano、R37 OmniVoice 引擎清單皆列 KittenTTS）。
+- **決定**：🟡 觀望（概念採用/暫不整合，卡在只英文）。
+- **落實 / 後續**：暫不動作。若未來要「完全離線語音」或英文情境，優先評估 KittenTTS(onnxruntime-web) 接成離線後端。
+### R41 — Google Cloud Text-to-Speech（來源：topmediai 行銷部落格）
+- **類型**：一篇內容行銷/SEO 部落格（topmediai.com，主要推廣自家 TopMediAI 付費語音產品），主題為 Google TTS 用法/品質/價格/替代方案。實質可評估者＝ **Google Cloud Text-to-Speech**。
+- **與本專案關聯**：Google Cloud TTS 是「會回音訊的雲端 TTS」（REST 回 base64 `audioContent`、Neural2/WaveNet 高品質、含 zh-TW），可作我們可插拔語音後端之一。
+- **分析（採用 / 不採用）**：
+  - 🔭 **可當選配後端**：Step1 已做可插拔後端，加 Google TTS 很簡單——`fetch` 其端點 + GCP API key → base64 MP3 → 接現有 Web Audio 音量對嘴，**無需新依賴**（同 R37 的 OpenAI `/audio/speech` 路數）。
+  - ⛔ **現在不採用**：需 **GCP 金鑰且付費**（有免費額度）；而我們 **Edge-TTS 免費、已給自然 zh-TW**，需求已滿足。Google TTS 僅「想要更多/更高品質音色且願用付費金鑰」時的升級選項。
+  - ⛔ **部落格/TopMediAI 本身**：行銷推廣（付費線上工具、批量轉換），非技術資源，不採用。
+- **決定**：🔭 觀望（可插拔後端的選配；現不做）。
+- **落實 / 後續**：暫不動作。若日後要付費高品質雲端語音，Google Cloud TTS / OpenAI `/audio/speech` 皆可快速接成後端。
+### R42 — 窮人版中文文字轉語音工具（張肖恩，FB 貼文；Google Drive 免安裝 exe）
+- **類型**：免安裝、綠色 Windows .exe（Google Drive 下載、無原始碼）。**本質＝ Edge-TTS 包裝**（自述「把微軟 Edge 瀏覽器的 AI 語音引擎 API 借來用、免花錢訂 Azure」）。中文 TTS。亮點：**「聲音衣帽間」＝把調好的語音/語速/音調存成具名預設、下拉一秒切換**。訴求影片旁白/Podcast/聽筆記。
+- **與本專案關聯**：跟我們 **Step1 Edge-TTS（daa84ce）做的事一樣**（Edge 語音免 Azure、會回音訊）。
+- **實證（已檢視上傳 zip，未執行 exe）**：PyInstaller 打包的 **Python 3.13** app；相依 `aiohttp`/`certifi`/`lxml`＝`edge-tts` 函式庫指紋（edge-tts 用 aiohttp 走 WebSocket）；頂層僅 `中文語音工具.exe`(5.7MB)+`_internal/`，無外露原始碼、無內建預設檔（預設執行時才存 exe 旁）。**確認底層即 edge-tts 包裝**，與我們 Step1 同。（來源不明 exe 未執行、僅靜態檢視。）
+- **分析（採用 / 不採用）**：
+  - ⛔ **技術上無新東西**：就是 Edge-TTS 包裝，我們已實作並實機驗證；且為無原始碼的 exe，無碼可借。
+  - 🔭 **唯一小點子：聲音預設（voice presets）**：把 voice/rate/pitch 存成具名預設、下拉快切。對我們是小 UX 加分，但**單角色助手通常固定一個聲線、需求低** → 可有可無、低優先。
+  - ⛔ 目標客群（創作者旁白/批量）與我們即時桌寵助手不同。
+- **決定**：⛔ 大致不採用（＝我們已做的 Edge-TTS 包裝）；僅記「聲音預設」為未來可選 UX。
+- **落實 / 後續**：無動作。若日後想支援多聲線快切，再加「語音預設」下拉（存 voice/rate/pitch 具名組合）。
+### R43 — AI 女友 one-shot 提示詞（FB 貼文；Gemini 3 生成 React/Tailwind 網頁 App）
+- **類型**：一段**建 App 的 one-shot 提示詞**（非 repo/工具）。餵給 Gemini 生成瀏覽器「AI 女友聯絡人」App：程序化生成多個女友（外觀/身材/衣物/房間）、Gemini 對話(gemini-2.5-flash)、**Gemini 原生 TTS 具名女聲**(Zephyr/Kore/Leda/Aoede…點播放圖示才唸)、Imagen-4 生頭像 + gemini-2.5-flash-image 生自拍(依服裝/外觀+近三則對話)、Firebase 儲存(聯絡人/聊天室/私密相簿)、毛玻璃 UI、個性/服裝各預設 50 種。
+- **與本專案關聯**：產品類別完全不同——瀏覽器 AI 女友聊天 App（生成 2D 圖片/自拍、Firebase 雲儲存、無 Live2D）vs VTube 桌面 Live2D 即時助手。
+- **分析（採用 / 不採用）**：
+  - ✅ **印證（非新）**：Gemini 原生 TTS 具名女聲＝又一個「會回音訊的雲端 TTS」選項→呼應 R41（用 Gemini 金鑰時可當選配後端，接現有音量對嘴）；每角色個性→加進 system prompt(第14點)＝我們 C 的人設綁定同概念(R22/my-neuro)。
+  - 🔭 **多角色「聯絡人＋聊天室」**：我們目前單角色切換；多角色管理是更大方向，觀望。
+  - ⛔ 自拍/頭像生成(gemini-image)、Imagen、Firebase 雲儲存、毛玻璃 UI、one-shot 生 App 本身——皆非我們路線（Live2D 不用生成圖）。
+- **決定**：⛔ 大致不採用（類別不同）；僅取「Gemini TTS=選配後端(R41)」「個性→system prompt(R22)」兩個既有方向的再印證。
+- **落實 / 後續**：無新動作。TTS 若要 Gemini 女聲後端，走可插拔後端 fetch Gemini TTS（同 R41 路數）。
+### R44 — dryade36513/RealVoice-Text-to-Speech · https://github.com/dryade36513/RealVoice-Text-tp-Speech
+- **類型**：桌面 TTS 工具（GitHub release v1.0.0）。自述採「Microsoft 神經網路合成」＝**Edge-TTS 同底層**。免註冊、不完全依賴網路、可混背景音樂、控音高/語速、淡出效果。內容創作者/教育/影片配音取向。
+- **與本專案關聯**：又一個 Edge-TTS 包裝（同 R42「窮人版中文 TTS」），內容製作工具 vs 我們即時桌寵助手。
+- **分析（採用 / 不採用）**：
+  - ⛔ 底層即 Edge-TTS（我們 Step1 已做並驗證），無新技術；為 release 工具、非我們路線。
+  - 🔭 唯一沾邊：**混背景音樂 + 淡出**——做旁白/影片配音的後製，我們即時對話語音不需要。
+  - 印證 Edge-TTS 生態（R32/R37/R41/R42 同線）。
+- **決定**：⛔ 大致不採用（＝Edge-TTS 包裝）。
+- **落實 / 後續**：無動作。
+### R45 — NativeSpeak（native-speak-emotional-tts.vercel.app）
+- **類型**：純前端、100% 離線的 Web App TTS。用**裝置內建引擎＝瀏覽器 Web Speech API（speechSynthesis）**，無 API 呼叫、隱私、免費、PWA（可加主畫面）、**卡拉 OK 式逐字高亮**。作者自述缺點「口音平淡（機器人）」。內容朗讀/校稿取向。
+- **與本專案關聯**：底層即我們 VTube 的「瀏覽器內建（離線後備）」語音路。
+- **分析（採用 / 不採用）**：
+  - ⛔ 引擎＝browser speechSynthesis，我們已用為離線後備；無新技術。作者自承「聲音機器人」→**印證我們把 Edge-TTS 設為主聲線**（自然 vs 機器人）。
+  - 🔭 **唯一小點子：逐字高亮（karaoke highlight）**。可用在「AI 回覆泡泡邊唸邊 highlight 目前字」。實作：speechSynthesis 用 `onboundary`；我們主力 Edge-TTS 則可用 msedge-tts `toStream` 回傳的 **`metadataStream`（WordBoundary 字邊界時間）** 做同樣效果。列未來 polish 選項。
+  - 印證：離線但機器人（speechSynthesis）vs 線上自然（Edge）的取捨——我們雙後端設計已涵蓋。
+- **決定**：⛔ 大致不採用（＝我們 browser 後備）；🔭 記「逐字高亮（Edge metadataStream 可做）」為未來 UX polish。
+- **落實 / 後續**：無動作。日後想加朗讀逐字高亮，用 Edge 的 metadataStream 字邊界對齊回覆泡泡文字。
+### R46 — OpenMOSS/MOSS-TTS-Nano · https://github.com/OpenMOSS/MOSS-TTS-Nano
+- **類型**：0.1B 參數的**多語小型 TTS**（OpenMOSS/復旦/MOSI.AI）。Audio Tokenizer+LLM 自回歸、48kHz、**20 語言含中文/英文/日文等**、串流低延遲、聲音克隆。**ONNX CPU 版**（無 PyTorch、~2x 快、單核可跑）；**MOSS-TTS-Nano-Reader 可在瀏覽器內以擴充直接跑（ONNX Runtime Web）**、免本地推理服務。另有 OpenAI 相容 `/v1/audio/speech`（vLLM-Omni）。
+- **與 R32 關係**：**更新並取代 R32 的悲觀評估**。R32 來自舊 FB 教學（當時 N200 CPU 1.6 字/秒很慢）；此 repo 的新 ONNX 版快很多、可瀏覽器內跑。
+- **與本專案關聯**：我們有可插拔 TTS 後端（Step1）。MOSS-TTS-Nano 是**目前最佳「離線中文 TTS 後端」候選**——比 KittenTTS(R40, 只英文) 更合，因為**支援中文**且**可 ONNX Runtime Web 在 Electron renderer 內離線跑**、含聲音克隆。
+- **分析（採用 / 不採用）**：
+  - 🟡 概念極契合：離線、中文、in-browser(ORT Web)、會回音訊→接現有音量對嘴；克隆可給角色專屬聲線。
+  - ⚠️ **授權未定**：README 稱「若 LICENSE 尚未發布，請視為尚未授權可散布」→ **現在不能打包/散布**，需等授權明朗才可整合。
+  - 品質/延遲：0.1B「realtime 夠用」但未必比 Edge 自然；Edge-TTS 仍為線上主聲線。
+  - 整合成本：onnxruntime-web + 模型(~100MB) + 接後端。
+- **決定**：🟡 觀望（**離線中文語音的首選評估對象**，卡在授權未明）。優於 R40 KittenTTS（只英文）。
+- **落實 / 後續**：若要「完全離線中文語音」，待其授權明朗後，用 MOSS-TTS-Nano ONNX(ORT Web) 接成 `speech.provider='offline-zh'`。
+
+### R47 — NVIDIA PersonaPlex-7B-v1（全雙工語音對話模型） · GitHub/HuggingFace 開源
+- **類型**：NVIDIA 開源的 **real-time、speech-to-speech、full-duplex（全雙工）** 對話模型（7B）。**邊聽邊說**：神經 codec 編碼連續音訊後，模型同時自回歸產生文字 token + 音訊 token（串流理解＋串流生成並行），**跳過 ASR→LLM→TTS 三段交棒**。支援即時插話(barge-in)、backchannel(嗯/對/我懂)、**零樣本 persona 控制**（文字 role prompt + 音訊條件）。程式碼與權重公開。
+- **與本專案關聯**：對應我們 backlog 的「hands-free / barge-in / 自然對話節奏」（AIRI R17、Persona R23 都提 VAD+barge-in）。是那個方向的下一代整體解法。
+- **分析（採用 / 不採用）**：
+  - 🔭 **方向性極重要**：把 turn-taking 的機械感拿掉、真正像人對話。
+  - ⛔ **超出現範圍**：7B 端到端語音模型、需 GPU、且要把我們「文字 LLM + Edge-TTS」整套架構換成 speech-to-speech——與輕量 Electron 桌寵助手不相容、成本巨大。
+  - 對比：我們現在走「LLM 文字 + TTS」是務實輕量路線；PersonaPlex 是重型 research 前沿。
+- **決定**：🔭 北極星（長期方向，現不採用）。若未來 VTube 要往「即時全雙工語音代理」演進，PersonaPlex 是代表性參考。
+- **落實 / 後續**：無動作。持續關注全雙工模型輕量化進展。
+### R48 — 線上 TTS 網站：text-to-speech.online / luvvoice.com
+- **類型**：兩個**消費者線上 TTS SaaS 網站**——輸入文字、選語音、線上合成並下載音檔。皆為把 **Azure/Edge 神經語音**（及類似雲端 TTS）包成網頁介面的服務（免費/免登入基本功能）。非 repo、非模型、無公開原始碼或可整合 API。
+- **與本專案關聯**：底層即我們已採用的 Edge-TTS / 雲端 neural voices。
+- **分析**：
+  - ⛔ 給終端使用者用的網站，**無可搬的技術或介面**；我們的 Step1 Edge-TTS 已涵蓋同等（甚至同源）語音。
+  - 觀察：R41–R48 幾乎都是 Edge/雲端 TTS 的包裝、網站或行銷——**TTS 這條線的新訊號已飽和**，除非出現「離線中文模型(如 R46 MOSS-TTS-Nano，待授權)」或「全雙工(R47)」這類架構級新東西，否則不再有增量。
+- **決定**：⛔ 不採用（消費者網站，無源碼/API）。
+- **落實 / 後續**：無動作。
+### R49 — netease-youdao/Confucius4-TTS（子曰4，網易有道）· https://github.com/netease-youdao/Confucius4-TTS ・ https://huggingface.co/netease-youdao/Confucius4
+- **類型**：聲音克隆 TTS（多模態），主打**跨語種克隆不帶口音**（用中文聲音講日語聽起來像道地日本人）、**3 秒克隆**、**14 語言**（含中文）、口播/配音/數字人。**真開源給權重（~54GB、可本地跑）**；另開源其「龍蝦智能體」。線上試玩 confucius4-tts.youdao.com/gradio。
+- **與本專案關聯**：又一個聲音克隆 TTS（同 R37 OmniVoice、R46 MOSS-TTS 家族），差異化是「跨語種無口音 + 真開源權重」。
+- **分析（採用 / 不採用）**：
+  - ✅ **技術亮點**：跨語種克隆無口音是這領域老痛點，做到＝ state-of-art；真開源權重（非只 API）利於落地。
+  - ⛔ **太重、超範圍**：**54GB、需 GPU/大記憶體**本地跑，遠超我們輕量 Electron 桌寵（比 MOSS-TTS-Nano 0.1B/R46、KittenTTS 25MB/R40 重上百倍）。無法打包、無 GPU 假設 → **現階段不可行**。
+  - 🔭 若未來 VTube 走「重型/GPU、要角色自訂多語聲線」，Confucius4 是頂規克隆參考。
+  - 務實路線不變：Edge-TTS（線上主）＋離線評估 MOSS-TTS-Nano（R46，輕量、待授權）。
+- **決定**：🔭 觀望（頂規克隆北極星，太重超現範圍）。
+- **落實 / 後續**：無動作。角色專屬多語聲線若日後成需求且願上 GPU，再評估 Confucius4。
+### R50 — 從零打造地端 AI 助理（FB 攻略；Pi Agent + LM Studio/Ollama + Whisper + GPT-SoVITS）
+- **類型**：DIY 教學——用 **Pi Agent**（自述為 OpenClaw/Hermes 的核心大腦框架，內建讀寫/安全刪除、可擴充）當引擎，LM Studio 或 Ollama 跑本地開源模型（作者用 Gemma 4 26B），Whisper(STT)+GPT-SoVITS(TTS 聲線克隆)做語音對話，AI 直接生純網頁主控台。一週 26k 行。
+- **與本專案關聯**：同為「本地語音 AI 助理」概念，但走「套 Pi Agent 疊架構」路線，與 VTube 自寫輕量 Electron+agent.js 不同。
+- **分析（採用 / 不採用）**：
+  - ✅ **驗證路線**：作者明言避開 OpenClaw/Hermes 的內建臃腫（「除非全都要，否則每個都是技術負債」）、從頭做需要的功能——與 VTube 自寫輕量 `agent.js`(tool-calling+自動降級) 同哲學。
+  - ✅ **LM Studio 我們已支援**：LM Studio 提供 **OpenAI 相容 API** → VTube「雲端(OpenAI 相容)」provider 的 baseUrl 指到 LM Studio 本地端點即可用，**無需改碼**，多一個「有 GUI 的本地模型」選項（Ollama 之外）。可寫進 README 當使用提示。
+  - ⛔ **Pi Agent 核心**：我們已有自己的 agent，不需替換。
+  - ⛔ **GPT-SoVITS 聲線克隆**：重型克隆，超出輕量桌寵（克隆方向見 R37/R46/R49）。
+  - ⛔ AI 生網頁主控台：meta 技巧，非我們功能。
+- **決定**：⛔ 大致不採用（不同架構 DIY）；取兩個小結：①我們自寫輕量 agent 路線獲同好印證；②LM Studio 可直接當本地 OpenAI 相容後端（我們已支援）。
+- **落實 / 後續**：可在 README 補一句「本地模型除 Ollama 外，也可接 LM Studio 的 OpenAI 相容端點」。
+### R51 — OpenRouter（統一 LLM API 閘道）· https://openrouter.ai
+- **類型**：統一 API 閘道——一組 API key 呼叫上百種模型（**29 個標為免費**，免綁卡即可測），**OpenAI 相容（只要把 base URL 換成 OpenRouter 端點）**。免費模型限速：每分 20 次、每日 1000 次。`openrouter/free` 路由會在免費模型中隨機挑，並可自動篩選支援**圖片理解／工具呼叫／結構化輸出**的模型。
+- **與本專案關聯**：VTube 已有「雲端（OpenAI 相容）」provider（可填 baseUrl/apiKey/model）。
+- **分析（採用 / 不採用）**：
+  - ✅ **已支援、無需改碼**：baseUrl 設 `https://openrouter.ai/api/v1`、apiKey 填 OpenRouter key、model 選任一（含免費）→ 立即可用。等於給使用者一條**免費、支援工具呼叫的雲端 LLM** 路（本地 Ollama 之外）；免費模型支援 tool-calling → 我們的 web_search agent 可運作。
+  - ✅ **穩健性已備**：某免費模型若不支援工具，`agent.js` 的 `toolsUnsupported` 會自動降級純對話，不卡。
+  - ⚠️ 限制：免費有速率上限（個人/輕量 agent 夠用；大量批次才會撞到）；免費模型品質/可用性浮動。
+  - 🔭 可選落實：README/設定面板加一句使用提示（OpenAI 相容端點可指向 OpenRouter）。
+- **決定**：✅ 採用（現有架構即支援；免費雲端 LLM 選項）。近期少見的直接可採用項。
+- **落實 / 後續**：（待使用者示意後）在 README/設定加 OpenRouter 使用提示；程式無需改動。
+### R52 — OpenBMB/VoxCPM（VoxCPM2）· https://github.com/OpenBMB/VoxCPM
+- **類型**：**tokenizer-free、diffusion 自回歸** 的開源 TTS。**VoxCPM2 = 2B 參數**（MiniCPM-4 backbone），200 萬小時訓練、**30 語言 + 9 種中文方言**、**48kHz**、**Voice Design（純文字描述造新聲音，如「(A young woman, gentle and sweet voice)」）**、**可控克隆**（參考音 + 風格指令）、串流 API、SFT/LoRA 微調。**Apache-2.0，可商用**。
+- **硬體/部署**：需 PyTorch + CUDA ≥12；**~8GB VRAM**；RTF ~0.30（RTX 4090），Nano-vLLM 可到 ~0.13。較小版本：VoxCPM1.5(0.8B/44.1kHz/zh+en/~6GB)、VoxCPM-0.5B(0.6B/16kHz/zh+en/~5GB)。生態含 **VoxCPM.cpp(GGML/GGUF: CPU/CUDA/Vulkan)**、**VoxCPM-ONNX(CPU 推理)**、Apple Neural Engine、Rust 版、ComfyUI 節點。
+- **與本專案關聯**：我們已有可插拔 TTS 後端（edge/browser）。VoxCPM2 是「自架高品質語音」的代表。
+- **分析（採用 / 不採用）**：
+  - ⛔ **模型本體太重**：2B、8GB VRAM、需 CUDA → 不可能打包進輕量 Electron 桌寵（同 R49 邏輯）。
+  - ✅ **授權優勢**：**Apache-2.0 可商用**，比 R46 MOSS-TTS-Nano（README 稱尚未授權散布）乾淨很多。兩者互補：MOSS 輕(0.1B/瀏覽器內)但授權未明；VoxCPM2 重但授權清楚。
+  - ★ **最有價值：乾淨的整合路徑**。VoxCPM2 可用 **vLLM-Omni** 起 **OpenAI 相容 `/v1/audio/speech`** 端點。→ **建議在可插拔 TTS 後端新增 `openai-speech` provider（純 `fetch` POST、零新依賴）**，一次可接：自架 VoxCPM2、自架 MOSS-TTS-Nano(同樣支援 vLLM-Omni)、OpenAI TTS、其他 OpenAI 相容語音服務。**低成本、高槓桿**，避免綁死單一引擎。
+  - 🔭 **Voice Design（文字造聲）**：未來想給角色「用文字描述的專屬聲線」時很吸引人。
+  - 🔭 CPU 路線：VoxCPM-ONNX / VoxCPM.cpp 讓 CPU 推理成為可能，但仍非輕量級。
+- **決定**：🟡 部分採用——**借「OpenAI 相容 `/v1/audio/speech` 後端」這條整合路徑**（實際可做）；模型本體 🔭 觀望（GPU 重型）。
+- **落實 / 後續**：
+  1. 路線圖精修：把「離線/自架高品質 TTS」的做法改成 **先加 `openai-speech` 可插拔後端**（純 fetch），使用者要用 VoxCPM2/MOSS 就自己起 vLLM-Omni 服務並填 baseUrl。
+  2. 這同時涵蓋 R41（Google/OpenAI 雲端 TTS）與 R46（MOSS 自架）的接法 → 一個後端解決多個需求。
 ## 附：業界方案參考（由方案比對得出，詳見 `docs/comparison-voice-ai-solutions.md`）
 - WebLLM（mlc-ai）、OpenAI Realtime（gpt-realtime）、Amica（VRM 3D）、Open-LLM-VTuber、awesome-ai-vtubers、faster-whisper / sherpa-onnx / Piper（離線語音）。
 
