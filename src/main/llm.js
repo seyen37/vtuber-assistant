@@ -46,6 +46,22 @@ async function callOpenAI(cfg, messages, tools) {
 }
 
 // ---- Ollama ----
+// 把多模態 content（字串或 OpenAI 陣列）拆成純文字 + 圖片 base64 陣列（去掉 data: 前綴）。
+function splitMultimodal(content) {
+  if (typeof content === 'string' || content == null) return { text: content || '', images: [] };
+  if (!Array.isArray(content)) return { text: String(content), images: [] };
+  const texts = [];
+  const images = [];
+  for (const part of content) {
+    if (!part) continue;
+    if (part.type === 'text' && part.text) texts.push(part.text);
+    else if (part.type === 'image_url' && part.image_url && part.image_url.url) {
+      images.push(String(part.image_url.url).replace(/^data:[^;]+;base64,/, ''));
+    }
+  }
+  return { text: texts.join('\n'), images };
+}
+
 // 把 canonical(OpenAI) 訊息轉成 Ollama /api/chat 接受的格式。
 function toOllamaMessages(messages) {
   return messages.map((m) => {
@@ -65,7 +81,10 @@ function toOllamaMessages(messages) {
       // Ollama 以 role:'tool' + content 回饋工具結果
       return { role: 'tool', content: m.content || '' };
     }
-    return { role: m.role, content: m.content || '' };
+    const mm = splitMultimodal(m.content);
+    const out = { role: m.role, content: mm.text };
+    if (mm.images.length) out.images = mm.images;
+    return out;
   });
 }
 
@@ -103,4 +122,4 @@ async function callLLM(cfg, messages, tools) {
   return callOllama(cfg, messages, tools);
 }
 
-module.exports = { callLLM, callOpenAI, callOllama, toOllamaMessages, safeParseJSON };
+module.exports = { callLLM, callOpenAI, callOllama, toOllamaMessages, splitMultimodal, safeParseJSON };

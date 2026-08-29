@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('api', {
   listOllamaModels: (baseUrl) => ipcRenderer.invoke('ollama:tags', baseUrl),
   transcribe: (payload) => ipcRenderer.invoke('asr:transcribe', payload),
   synthesizeTTS: (payload) => ipcRenderer.invoke('tts:synthesize', payload),
+  captureScreen: () => ipcRenderer.invoke('screen:capture'),
   clearMemory: () => ipcRenderer.invoke('memory:clear'),
   memoryStats: () => ipcRenderer.invoke('memory:stats'),
   kbStats: () => ipcRenderer.invoke('kb:stats'),

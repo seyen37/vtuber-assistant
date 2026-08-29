@@ -5,13 +5,31 @@ function trimUrl(u) {
   return String(u || '').replace(/\/+$/, '');
 }
 
+// OpenCC 簡轉繁（台灣用語，s2twp）。lazy 載入；未安裝或出錯時退回原文，不擋轉寫。
+let _twConverter = null;
+function toTraditional(s) {
+  if (!s) return s;
+  try {
+    if (!_twConverter) {
+      const OpenCC = require('opencc-js');
+      _twConverter = OpenCC.Converter({ from: 'cn', to: 'twp' });
+    }
+    return _twConverter(s);
+  } catch (_e) {
+    return s;
+  }
+}
+
 // audio: { buffer: ArrayBuffer | Uint8Array, mimeType?, filename? }
 async function transcribe(cfg, audio) {
-  const o = (cfg && cfg.openai) || {};
-  if (!o.apiKey) {
-    throw new Error('語音輸入需要雲端 API key：請到設定的「雲端（OpenAI 相容）」填入 API Key。');
-  }
   const asr = (cfg && cfg.asr) || {};
+  const o = (cfg && cfg.openai) || {};
+  // ASR 專屬端點優先（可指向 Groq），未填則沿用聊天的 openai 設定
+  const baseUrl = asr.baseUrl || o.baseUrl;
+  const apiKey = asr.apiKey || o.apiKey;
+  if (!apiKey) {
+    throw new Error('語音輸入需要 API key：請到設定填入 ASR 服務或「雲端（OpenAI 相容）」的 API Key。');
+  }
   const model = asr.model || 'whisper-1';
 
   const src = audio && audio.buffer;
@@ -24,10 +42,10 @@ async function transcribe(cfg, audio) {
   form.append('model', model);
   if (asr.language) form.append('language', asr.language);
 
-  const res = await fetch(trimUrl(o.baseUrl) + '/audio/transcriptions', {
+  const res = await fetch(trimUrl(baseUrl) + '/audio/transcriptions', {
     method: 'POST',
     // 不要手動設 Content-Type，讓 fetch 自動帶 multipart boundary
-    headers: { Authorization: 'Bearer ' + o.apiKey },
+    headers: { Authorization: 'Bearer ' + apiKey },
     body: form
   });
   if (!res.ok) {
@@ -35,7 +53,10 @@ async function transcribe(cfg, audio) {
     throw new Error('轉寫失敗 ' + res.status + '：' + t.slice(0, 200));
   }
   const data = await res.json();
-  return { text: (data && data.text) || '' };
+  let text = (data && data.text) || '';
+  // 轉寫後簡轉繁（預設開；toTraditional === false 時關閉）
+  if (text && asr.toTraditional !== false) text = toTraditional(text);
+  return { text };
 }
 
-module.exports = { transcribe, trimUrl };
+module.exports = { transcribe, trimUrl, toTraditional };

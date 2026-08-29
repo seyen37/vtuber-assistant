@@ -32,13 +32,43 @@ function dedupeSources(list) {
   return out;
 }
 
+// 粗略判斷目前選用的模型是否具視覺能力（保守寬鬆，寧可不誤擋）
+function looksVisionCapable(cfg) {
+  const provider = (cfg && cfg.provider) || 'ollama';
+  const model = String(
+    (provider === 'openai' ? (cfg.openai && cfg.openai.model) : (cfg.ollama && cfg.ollama.model)) || ''
+  ).toLowerCase();
+  return /gpt-4o|gpt-4\.1|gpt-5|o4|gemini|claude-3|claude-4|llava|moondream|vl|vision|bakllava|minicpm-v|pixtral|internvl/.test(model);
+}
+
 // history: [{ role:'user'|'assistant', content }]
-async function runAgent(history, cfg, onStatus) {
+async function runAgent(history, cfg, onStatus, image) {
   onStatus = onStatus || (() => {});
   const messages = [{ role: 'system', content: cfg.systemPrompt }, ...history];
   let tools = cfg.webSearchEnabled ? [SEARCH_TOOL] : [];
   const sources = [];
   const maxIters = 4;
+  let degraded = false;
+
+  // 視覺感知：把附加的螢幕截圖掛到最後一則使用者訊息（OpenAI 多模態陣列格式，Ollama 於 llm 層轉換）
+  if (image) {
+    for (let k = messages.length - 1; k >= 0; k--) {
+      if (messages[k].role === 'user') {
+        const t = typeof messages[k].content === 'string' ? messages[k].content : '';
+        messages[k] = {
+          role: 'user',
+          content: [
+            { type: 'text', text: t || '（請看這張螢幕截圖）' },
+            { type: 'image_url', image_url: { url: image } }
+          ]
+        };
+        break;
+      }
+    }
+    if (!looksVisionCapable(cfg)) {
+      onStatus('注意：目前模型可能看不到圖片，建議改用視覺模型（如 gpt-4o-mini 或 qwen2.5-vl）');
+    }
+  }
 
   // 有些本地模型（gemma、phi、部分量化版…）不支援工具呼叫。
   // 偵測到「不支援 tools」就自動降級為純對話，而不是讓整個請求失敗——
@@ -54,7 +84,14 @@ async function runAgent(history, cfg, onStatus) {
     } catch (e) {
       if (tools.length && toolsUnsupported(e)) {
         tools = []; // 後續都不再帶工具
+        degraded = true;
         onStatus('此模型不支援找資料，改用純對話');
+        // 降級後補一則 system 提示，讓模型對時效性誠實（不假裝掌握最新資訊）
+        msgs.push({
+          role: 'system',
+          content:
+            '注意：你目前無法使用網路搜尋工具。若使用者問到時效性資訊（最新新聞、近期價格、現任人事、剛發生的事件等）或你不確定的事實，請明白告訴他你可能不是最新資訊，切勿假裝掌握最新狀況。'
+        });
         return await llm.callLLM(cfg, msgs, tools);
       }
       throw e;
@@ -118,7 +155,7 @@ async function runAgent(history, cfg, onStatus) {
     }
 
     // 沒有工具呼叫 → 視為最終答案
-    return { content: content || '（沒有產生回應）', sources: dedupeSources(sources) };
+    return { content: content || '（沒有產生回應）', sources: dedupeSources(sources), degraded };
   }
 
   // 超過迭代上限：要求模型根據已有資料直接收斂
@@ -128,7 +165,7 @@ async function runAgent(history, cfg, onStatus) {
     [...messages, { role: 'user', content: '請根據以上搜尋結果，用繁體中文給我最終答覆，並以 [編號] 標註來源。' }],
     []
   );
-  return { content: final.content || '（沒有產生回應）', sources: dedupeSources(sources) };
+  return { content: final.content || '（沒有產生回應）', sources: dedupeSources(sources), degraded };
 }
 
 module.exports = { runAgent, dedupeSources, SEARCH_TOOL };

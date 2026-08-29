@@ -27,6 +27,9 @@
     }
   },
   "dependencies": {
-    "msedge-tts": "^2.0.6"
+    "@ricky0123/vad-web": "^0.0.30",
+    "msedge-tts": "^2.0.6",
+    "onnxruntime-web": "1.22.0",
+    "opencc-js": "^1.4.2"
   }
 }

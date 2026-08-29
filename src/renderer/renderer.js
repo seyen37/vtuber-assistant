@@ -16,6 +16,9 @@ let asrEnabled = true;
 let mediaRecorder = null;
 let audioChunks = [];
 let recording = false;
+let pendingImage = null; // 視覺感知：待送出的螢幕截圖 dataURL
+let vadMode = true;      // 語音輸入：VAD 自動斷句（可於設定關閉，退回點按錄音）
+let handsFreeIdleMs = 180000; // 免持閒置超時（毫秒，讀自 config.asr.handsFreeIdleSec）
 
 function escapeHtml(s) {
   return String(s || '').replace(/[&<>"']/g, (c) => ({
@@ -23,10 +26,16 @@ function escapeHtml(s) {
   }[c]));
 }
 
-function addMsg(role, text, sources) {
+function addMsg(role, text, sources, opts) {
   const div = document.createElement('div');
   div.className = 'msg ' + (role === 'user' ? 'user' : 'ai');
   div.textContent = text;
+  if (opts && opts.degraded) {
+    const n = document.createElement('div');
+    n.className = 'degraded-note';
+    n.textContent = '⚠ 未使用網路搜尋，此回答來自模型既有知識，可能非最新';
+    div.appendChild(n);
+  }
   if (sources && sources.length) {
     const s = document.createElement('div');
     s.className = 'sources';
@@ -216,16 +225,33 @@ function updateMicUi() {
   b.title = recording ? '停止並轉寫' : '語音輸入（點一下開始）';
 }
 
-async function toggleMic() {
-  if (!asrEnabled) {
-    showStatus('語音輸入未啟用（在設定開啟）');
+// 轉寫並自動送出（VAD 與 MediaRecorder 兩條路徑共用）
+async function transcribeAndSend(payload) {
+  showStatus('轉寫中…');
+  try {
+    const res = await window.api.transcribe(payload);
+    if (res && res.ok && (res.text || '').trim()) {
+      $('input').value = res.text.trim();
+      hideStatusSoon();
+      send(); // 轉寫成功後自動送出
+    } else {
+      showStatus(res && res.error ? ('轉寫失敗：' + res.error) : '沒聽清楚，再試一次');
+      hideStatusSoon();
+    }
+  } catch (e) {
+    showStatus('轉寫錯誤：' + e.message);
     hideStatusSoon();
-    return;
   }
-  if (recording) {
-    try { if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop(); } catch (_e) {}
-    return;
-  }
+}
+
+// VAD 路徑：偵測到一句話（16kHz WAV）→ 轉寫送出
+async function onVadUtterance(wav) {
+  if (!wav || !wav.byteLength) { showStatus('沒聽清楚，再試一次'); hideStatusSoon(); return; }
+  await transcribeAndSend({ buffer: wav, mimeType: 'audio/wav', filename: 'speech.wav' });
+}
+
+// MediaRecorder 後備路徑：點一下開始、再點一下結束
+async function startMediaRecorder() {
   if (!navigator.mediaDevices || !window.MediaRecorder) {
     showStatus('此環境不支援錄音');
     return;
@@ -246,27 +272,124 @@ async function toggleMic() {
     updateMicUi();
     const blob = new Blob(audioChunks, { type: (mediaRecorder && mediaRecorder.mimeType) || 'audio/webm' });
     if (!blob.size) { showStatus('沒有錄到聲音'); hideStatusSoon(); return; }
-    showStatus('轉寫中…');
-    try {
-      const buf = await blob.arrayBuffer();
-      const res = await window.api.transcribe({ buffer: buf, mimeType: blob.type });
-      if (res && res.ok && (res.text || '').trim()) {
-        $('input').value = res.text.trim();
-        hideStatusSoon();
-        send(); // 轉寫成功後自動送出
-      } else {
-        showStatus(res && res.error ? ('轉寫失敗：' + res.error) : '沒聽清楚，再試一次');
-        hideStatusSoon();
-      }
-    } catch (e) {
-      showStatus('轉寫錯誤：' + e.message);
-      hideStatusSoon();
-    }
+    const buf = await blob.arrayBuffer();
+    await transcribeAndSend({ buffer: buf, mimeType: blob.type });
   };
   mediaRecorder.start();
   recording = true;
   updateMicUi();
   showStatus('錄音中…再按一次結束');
+}
+
+async function toggleMic() {
+  if (!asrEnabled) {
+    showStatus('語音輸入未啟用（在設定開啟）');
+    hideStatusSoon();
+    return;
+  }
+  // VAD 路徑（階段一）：點一下開始聆聽，講完自動斷句送出；聆聽中再按一次可提前停止
+  if (vadMode && window.VADCtl && window.VADCtl.isLoaded()) {
+    if (window.VADCtl.isActive()) {
+      const wasCont = window.VADCtl.isContinuous();
+      window.VADCtl.stop();
+      recording = false;
+      updateMicUi();
+      if (wasCont) handsFreeUi(false);
+      showStatus('已停止聆聽');
+      hideStatusSoon();
+      return;
+    }
+    recording = true;
+    updateMicUi();
+    showStatus('載入語音偵測…');
+    try {
+      await window.VADCtl.listenOnce(
+        onVadUtterance,
+        () => showStatus('聆聽中…（講完會自動送出）'),
+        (e) => { recording = false; updateMicUi(); showStatus('語音偵測錯誤：' + ((e && e.message) || e)); hideStatusSoon(); }
+      );
+      showStatus('聆聽中…（講完會自動送出）');
+    } catch (e) {
+      recording = false;
+      updateMicUi();
+      vadMode = false; // 本次 session 退回點按錄音
+      showStatus('語音偵測載入失敗，改用點按錄音');
+      await startMediaRecorder();
+    }
+    return;
+  }
+  // 後備：MediaRecorder 點按錄音
+  if (recording) {
+    try { if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop(); } catch (_e) {}
+    return;
+  }
+  await startMediaRecorder();
+}
+
+// ---------- 免持模式（階段二）：常聽、每句自動送、AI 說話可打斷 ----------
+function handsFreeUi(active) {
+  const b = $('btn-handsfree');
+  if (b) {
+    b.classList.toggle('active', !!active);
+    b.title = active ? '結束免持' : '免持模式（常聽、講完自動送；AI 說話按 Esc 打斷）';
+  }
+}
+
+// barge-in（3a/4a）：使用者一開口就停掉正在播的 TTS；接著那句由 onVadUtterance 自動送出
+function onBargeIn() {
+  stopSpeaking();
+  showStatus('聆聽中…');
+}
+
+async function toggleHandsFree() {
+  if (!asrEnabled) { showStatus('語音輸入未啟用（在設定開啟）'); hideStatusSoon(); return; }
+  if (!window.VADCtl || !window.VADCtl.isLoaded()) { showStatus('語音偵測未載入，無法免持'); hideStatusSoon(); return; }
+  if (window.VADCtl.isContinuous()) {
+    window.VADCtl.stop();
+    handsFreeUi(false);
+    recording = false;
+    updateMicUi();
+    showStatus('已結束免持');
+    hideStatusSoon();
+    return;
+  }
+  handsFreeUi(true);
+  showStatus('載入免持…');
+  try {
+    await window.VADCtl.startContinuous(onVadUtterance, {
+      onStart: onBargeIn,
+      onError: (e) => { handsFreeUi(false); showStatus('免持錯誤：' + ((e && e.message) || e)); hideStatusSoon(); },
+      onIdle: () => { handsFreeUi(false); showStatus('閒置太久，已自動結束免持'); hideStatusSoon(); },
+      idleMs: handsFreeIdleMs
+    });
+    showStatus('免持中…（講完自動送出；AI 說話時按 Esc 打斷）');
+  } catch (e) {
+    handsFreeUi(false);
+    showStatus('免持載入失敗：' + ((e && e.message) || e));
+    hideStatusSoon();
+  }
+}
+
+async function captureScreen() {
+  try {
+    showStatus('擷取螢幕中…');
+    const res = await window.api.captureScreen();
+    if (res && res.ok && res.dataUrl) {
+      pendingImage = res.dataUrl;
+      updateEyeUi();
+      showStatus('已附上螢幕截圖，打字問我看到什麼');
+    } else {
+      showStatus('擷取失敗：' + ((res && res.error) || '未知錯誤'));
+    }
+  } catch (e) {
+    showStatus('擷取失敗：' + e.message);
+  }
+}
+function updateEyeUi() {
+  const b = $('btn-eye');
+  if (!b) return;
+  b.classList.toggle('active', !!pendingImage);
+  b.title = pendingImage ? '已附螢幕截圖（再按可重拍）' : '看螢幕（附上截圖）';
 }
 
 async function send() {
@@ -283,8 +406,11 @@ async function send() {
   const typing = addMsg('ai', '思考中…');
   typing.classList.add('typing');
 
+  const image = pendingImage;
+  pendingImage = null;
+  updateEyeUi();
   try {
-    const res = await window.api.sendMessage({ history });
+    const res = await window.api.sendMessage({ history, image });
     typing.remove();
     if (res && res.ok) {
       // 解析情緒標籤 [情緒:X] → 驅動表情，並從顯示/歷史/唸稿中去除標籤
@@ -294,7 +420,7 @@ async function send() {
       if (parsed.emotion && window.L2D.setEmotion) {
         try { window.L2D.setEmotion(parsed.emotion); } catch (_e) {}
       }
-      addMsg('ai', parsed.text, res.sources);
+      addMsg('ai', parsed.text, res.sources, { degraded: res.degraded });
       history.push({ role: 'assistant', content: parsed.text });
       speak(parsed.text); // 唸出回覆 + 帶動嘴型
     } else {
@@ -427,11 +553,17 @@ async function loadSettings() {
   updateMuteIcon();
 
   // 語音輸入
-  const asr = Object.assign({ enabled: true, model: 'whisper-1', language: 'zh' }, cfg.asr || {});
+  const asr = Object.assign({ enabled: true, baseUrl: '', apiKey: '', model: 'whisper-1', language: 'zh', toTraditional: true, vad: true, handsFreeIdleSec: 180 }, cfg.asr || {});
   asrEnabled = !!asr.enabled;
+  vadMode = asr.vad !== false;
+  handsFreeIdleMs = (asr.handsFreeIdleSec || 180) * 1000;
   $('cfg-asr').checked = asrEnabled;
+  $('cfg-asr-url').value = asr.baseUrl || '';
+  $('cfg-asr-key').value = asr.apiKey || '';
   $('cfg-asr-model').value = asr.model;
   $('cfg-asr-lang').value = asr.language;
+  $('cfg-asr-tw').checked = asr.toTraditional !== false;
+  $('cfg-asr-vad').checked = vadMode;
   updateMicUi();
 
   // 記憶
@@ -470,6 +602,7 @@ async function saveSettings() {
   speechCfg.edgeVoice = $('cfg-edge-voice').value.trim() || 'zh-TW-HsiaoChenNeural';
   speechCfg.rate = parseFloat($('cfg-rate').value) || 1.0;
   asrEnabled = $('cfg-asr').checked;
+  vadMode = $('cfg-asr-vad').checked;
 
   const partial = {
     character: $('cfg-character').value,
@@ -488,8 +621,12 @@ async function saveSettings() {
     speech: { enabled: speechCfg.enabled, provider: speechCfg.provider, voice: speechCfg.voice, edgeVoice: speechCfg.edgeVoice, rate: speechCfg.rate, pitch: speechCfg.pitch },
     asr: {
       enabled: asrEnabled,
+      baseUrl: $('cfg-asr-url').value.trim(),
+      apiKey: $('cfg-asr-key').value.trim(),
       model: $('cfg-asr-model').value.trim() || 'whisper-1',
-      language: $('cfg-asr-lang').value.trim()
+      language: $('cfg-asr-lang').value.trim(),
+      toTraditional: $('cfg-asr-tw').checked,
+      vad: $('cfg-asr-vad').checked
     },
     memory: { enabled: $('cfg-memory').checked },
     kb: { enabled: $('cfg-kb').checked, strict: $('cfg-kb-strict').checked },
@@ -548,6 +685,17 @@ function bindUI() {
     $('cfg-rate-val').textContent = Number($('cfg-rate').value).toFixed(1) + 'x';
   });
   $('btn-mic').addEventListener('click', toggleMic);
+  $('btn-eye').addEventListener('click', captureScreen);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') stopSpeaking(); });
+  $('btn-handsfree').addEventListener('click', toggleHandsFree);
+  // 半雙工：AI 忙碌(思考/說話)時暫停免持聆聽，忙完自動恢復；避免麥克風收到自己 TTS 而自我打斷/自我轉寫
+  if (window.L2D && window.L2D.setSpeaking) {
+    const _origSetSpeaking = window.L2D.setSpeaking;
+    window.L2D.setSpeaking = function (v) {
+      try { if (window.VADCtl && window.VADCtl.setSuppressed) window.VADCtl.setSuppressed(!!v); } catch (_e) {}
+      return _origSetSpeaking.call(window.L2D, v);
+    };
+  }
 
   // 標題列靜音切換（即時生效並存檔）
   $('btn-mute').addEventListener('click', async () => {

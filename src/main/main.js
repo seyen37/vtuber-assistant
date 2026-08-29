@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, Tray, Menu, nativeImage, globalShortcut } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Tray, Menu, nativeImage, globalShortcut, desktopCapturer, screen } = require('electron');
 const path = require('path');
 const http = require('http');
 const fs = require('fs');
@@ -37,7 +37,10 @@ const MIME = {
   '.webp': 'image/webp',
   '.moc3': 'application/octet-stream',
   '.wav': 'audio/wav',
-  '.mp3': 'audio/mpeg'
+  '.mp3': 'audio/mpeg',
+  '.wasm': 'application/wasm',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.onnx': 'application/octet-stream'
 };
 
 // 本機靜態檔伺服器：避免 file:// 協定下 Live2D 資產 fetch 受限的問題。
@@ -289,12 +292,13 @@ ipcMain.handle('chat:send', async (_e, payload) => {
     pre.push({ role: 'system', content: EMOTION_INSTR });
   }
   const augmented = pre.length ? [...pre, ...history] : history;
+  const image = (payload && payload.image) || null;
   try {
     const result = await runAgent(augmented, cfg, (status) => {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('chat:status', status);
       }
-    });
+    }, image);
     // 成功後把這一輪存進記憶
     if (cfg.memory && cfg.memory.enabled && lastUser) {
       try {
@@ -304,7 +308,7 @@ ipcMain.handle('chat:send', async (_e, payload) => {
         ]);
       } catch (_e) {}
     }
-    return { ok: true, content: result.content, sources: result.sources };
+    return { ok: true, content: result.content, sources: result.sources, degraded: result.degraded };
   } catch (err) {
     return { ok: false, error: String((err && err.message) || err) };
   }
@@ -363,6 +367,23 @@ ipcMain.handle('tts:synthesize', async (_e, payload) => {
   try {
     const buf = await tts.synthesize((payload && payload.text) || '', payload || {});
     return { ok: true, audioBase64: buf.toString('base64'), mime: 'audio/mpeg' };
+  } catch (err) {
+    return { ok: false, error: String((err && err.message) || err) };
+  }
+});
+
+// 視覺感知：擷取主螢幕畫面，縮圖後以 dataURL 回傳，供多模態模型「看螢幕」
+ipcMain.handle('screen:capture', async () => {
+  try {
+    const primary = screen.getPrimaryDisplay();
+    const size = primary.size;
+    const maxW = 1280;
+    const scale = size.width > maxW ? maxW / size.width : 1;
+    const thumb = { width: Math.round(size.width * scale), height: Math.round(size.height * scale) };
+    const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: thumb });
+    const src = sources[0];
+    if (!src || src.thumbnail.isEmpty()) return { ok: false, error: '擷取不到螢幕畫面' };
+    return { ok: true, dataUrl: src.thumbnail.toDataURL() };
   } catch (err) {
     return { ok: false, error: String((err && err.message) || err) };
   }

@@ -33,3 +33,6 @@ desktop.ini
 # Logs
 *.log
 npm-debug.log*
+
+# 未使用的 vendored 檔（待刪）
+assets/vendor/vad/_to_delete/

@@ -31,6 +31,8 @@
     <!-- 輸入列 -->
     <form id="composer">
       <button id="btn-mic" type="button" title="語音輸入">🎤</button>
+      <button id="btn-eye" type="button" title="看螢幕（附上截圖）">👁</button>
+      <button id="btn-handsfree" type="button" title="免持模式（常聽、講完自動送；AI 說話按 Esc 打斷）">🔁</button>
       <input id="input" type="text" placeholder="輸入訊息，Enter 送出…" autocomplete="off" />
       <button id="send" type="submit">送出</button>
     </form>
@@ -104,8 +106,12 @@
       <fieldset>
         <legend>語音輸入（聽你說話）</legend>
         <label class="row"><input id="cfg-asr" type="checkbox" /> 啟用語音輸入（需雲端 API key）</label>
-        <label>轉寫模型 <input id="cfg-asr-model" type="text" placeholder="whisper-1" /></label>
+        <label>ASR 服務 Base URL <input id="cfg-asr-url" type="text" placeholder="留空＝用上面雲端；Groq：https://api.groq.com/openai/v1" /></label>
+        <label>ASR API Key <input id="cfg-asr-key" type="password" placeholder="留空＝用上面雲端 Key；Groq：gsk_…" /></label>
+        <label>轉寫模型 <input id="cfg-asr-model" type="text" placeholder="whisper-1（Groq：whisper-large-v3-turbo）" /></label>
         <label>語言 <input id="cfg-asr-lang" type="text" placeholder="zh" /></label>
+        <label class="row"><input id="cfg-asr-tw" type="checkbox" /> 自動轉繁體（台灣用語，簡→繁）</label>
+        <label class="row"><input id="cfg-asr-vad" type="checkbox" /> 自動斷句（VAD，講完自動送出；關閉＝點按開始/結束）</label>
       </fieldset>
 
       <fieldset>
@@ -148,6 +154,9 @@
   <script src="/assets/vendor/live2dcubismcore.min.js"></script>
   <script src="/assets/vendor/cubism4.min.js"></script>
   <script src="/src/shared/textutil.js"></script>
+  <script src="/src/shared/wavutil.js"></script>
+  <script src="/assets/vendor/vad/vad.bundle.min.js"></script>
+  <script src="vadctl.js"></script>
   <script src="live2d.js"></script>
   <script src="renderer.js"></script>
 </body>
