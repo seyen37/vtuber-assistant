@@ -8,6 +8,12 @@ const textutil = require('../src/shared/textutil');
 const asr = require('../src/main/asr');
 const memory = require('../src/main/memory');
 const kb = require('../src/main/kb');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const character = require('../src/main/character');
+const speech = require('../src/main/speech');
+const { synthesizeGemini, pcmToWav } = require('../src/main/tts-gemini');
 
 const realFetch = global.fetch;
 let pass = 0, fail = 0, skip = 0;
@@ -259,6 +265,71 @@ function skipTest(name, why) { console.log('  SKIP', name, '(' + why + ')'); ski
     assert.ok(b.includes('【知識庫內容】'));
     assert.ok(b.includes('(1) 營業時間是九點到六點') && b.includes('(2) 七天可退貨'));
   });
+
+  console.log('\n[character / speech]');
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'l2d-'));
+  const charDir = path.join(tmpRoot, 'assets', 'live2d', 'teacher');
+  fs.mkdirSync(path.join(charDir, 'runtime'), { recursive: true });
+  const profile = { persona: '你是老師。', voice: { provider: 'gemini', voiceId: 'voice_x', edgeVoice: 'zh-TW-YunJheNeural' } };
+  fs.writeFileSync(path.join(charDir, 'character.json'), '\uFEFF' + JSON.stringify(profile));
+  await test('loadCharacterProfile 支援子資料夾與 BOM', () => {
+    assert.deepStrictEqual(character.loadCharacterProfile(tmpRoot, '/assets/live2d/teacher/runtime/t.model3.json'), profile);
+  });
+  await test('loadCharacterProfile 缺檔、壞檔、越界都回空物件', () => {
+    fs.mkdirSync(path.join(tmpRoot, 'assets', 'live2d', 'bad'));
+    fs.writeFileSync(path.join(tmpRoot, 'assets', 'live2d', 'bad', 'character.json'), '{oops');
+    fs.writeFileSync(path.join(tmpRoot, 'character.json'), '{"persona":"x"}');
+    for (const p of ['/assets/live2d/none/a.model3.json', '/assets/live2d/bad/a.model3.json', '/../character.json', '/assets/live2d/../../a.json', '', undefined]) {
+      assert.deepStrictEqual(character.loadCharacterProfile(tmpRoot, p), {}, String(p));
+    }
+  });
+  await test('resolveSystemPrompt 有人設用人設＋共用規則，沒有則用全域', () => {
+    const cfg = { systemPrompt: 'GLOBAL' };
+    assert.strictEqual(character.resolveSystemPrompt(cfg, profile, 'RULES'), '你是老師。\nRULES');
+    assert.strictEqual(character.resolveSystemPrompt(cfg, {}, 'RULES'), 'GLOBAL');
+  });
+  await test('synthesizeSpeech 角色聲線優先；失敗退回 Edge、冷卻期不重試、只提示一次', async () => {
+    let t = 1000, gCalls = 0, failing = false; const edgeVoices = [];
+    const deps = {
+      now: () => t,
+      gemini: async (_x, o) => { gCalls++; assert.strictEqual(o.voice, 'voice_x'); assert.strictEqual(o.apiKey, 'K'); if (failing) throw new Error('429'); return Buffer.from('g'); },
+      edge: async (_x, o) => { edgeVoices.push(o.voice); return Buffer.from('e'); }
+    };
+    const cfg = { speech: { geminiApiKey: 'K' } }, pay = { text: '嗨', voice: 'GLOBALVOICE' };
+    speech.resetFallback();
+    assert.strictEqual((await speech.synthesizeSpeech(pay, cfg, profile, deps)).mime, 'audio/wav');
+    failing = true;
+    const pair = await Promise.all([speech.synthesizeSpeech(pay, cfg, profile, deps), speech.synthesizeSpeech(pay, cfg, profile, deps)]);
+    assert.strictEqual(pair.filter((r) => r.warning).length, 1);
+    assert.ok(pair.every((r) => r.mime === 'audio/mpeg'));
+    const before = gCalls;
+    await speech.synthesizeSpeech(pay, cfg, profile, deps);
+    assert.strictEqual(gCalls, before);
+    t += speech.COOLDOWN_MS; failing = false;
+    assert.strictEqual((await speech.synthesizeSpeech(pay, cfg, profile, deps)).mime, 'audio/wav');
+    assert.ok(edgeVoices.every((v) => v === 'zh-TW-YunJheNeural'));
+    await speech.synthesizeSpeech(pay, cfg, {}, deps);
+    assert.strictEqual(edgeVoices.pop(), 'GLOBALVOICE');
+    speech.resetFallback();
+  });
+  await test('synthesizeGemini 請求格式、PCM 補 WAV 檔頭、錯誤訊息', async () => {
+    let req;
+    const pcm = Buffer.from([1, 0, 2, 0]);
+    global.fetch = async (url, init) => {
+      req = { url, init };
+      return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/L16;rate=24000', data: pcm.toString('base64') } }] } }] }) };
+    };
+    const wav = await synthesizeGemini('你好', { apiKey: 'K', voice: 'voice_x' });
+    assert.ok(wav.equals(pcmToWav(pcm, 24000)));
+    assert.strictEqual(wav.readUInt32LE(24), 24000);
+    assert.strictEqual(req.init.headers['x-goog-api-key'], 'K');
+    assert.ok(!req.url.includes('K='));
+    assert.strictEqual(JSON.parse(req.init.body).generationConfig.speechConfig.voiceConfig.voice, 'voice_x');
+    global.fetch = async () => ({ ok: false, status: 429, json: async () => ({ error: { message: 'quota' } }) });
+    await assert.rejects(synthesizeGemini('你好', { apiKey: 'K', voice: 'voice_x' }), /429.*quota/);
+    await assert.rejects(synthesizeGemini('你好', { voice: 'voice_x' }), /API Key/);
+  });
+  fs.rmSync(tmpRoot, { recursive: true, force: true });
 
   console.log('\n[integration: live DuckDuckGo]');
   global.fetch = realFetch;

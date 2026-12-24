@@ -144,6 +144,7 @@ async function synthBuffer(text, gen) {
     if (res && res.error) console.warn('[edge-tts]', res.error);
     return false;
   }
+  if (res.warning) { showStatus(res.warning); setTimeout(hideStatusSoon, 6000); }
   try {
     const ctx = ensureAudioCtx();
     const bin = atob(res.audioBase64);
@@ -546,6 +547,7 @@ async function loadSettings() {
   $('cfg-speech').checked = !!speechCfg.enabled;
   $('cfg-speech-provider').value = speechCfg.provider || 'edge';
   $('cfg-edge-voice').value = speechCfg.edgeVoice || 'zh-TW-HsiaoChenNeural';
+  $('cfg-gemini-key').value = speechCfg.geminiApiKey || '';
   toggleEdgeVoice();
   $('cfg-rate').value = speechCfg.rate;
   $('cfg-rate-val').textContent = Number(speechCfg.rate).toFixed(1) + 'x';
@@ -600,6 +602,7 @@ async function saveSettings() {
   speechCfg.voice = $('cfg-voice').value;
   speechCfg.provider = $('cfg-speech-provider').value;
   speechCfg.edgeVoice = $('cfg-edge-voice').value.trim() || 'zh-TW-HsiaoChenNeural';
+  speechCfg.geminiApiKey = $('cfg-gemini-key').value.trim();
   speechCfg.rate = parseFloat($('cfg-rate').value) || 1.0;
   asrEnabled = $('cfg-asr').checked;
   vadMode = $('cfg-asr-vad').checked;
@@ -618,7 +621,7 @@ async function saveSettings() {
       provider: $('cfg-search-provider').value,
       tavilyApiKey: $('cfg-tavily-key').value.trim()
     },
-    speech: { enabled: speechCfg.enabled, provider: speechCfg.provider, voice: speechCfg.voice, edgeVoice: speechCfg.edgeVoice, rate: speechCfg.rate, pitch: speechCfg.pitch },
+    speech: { enabled: speechCfg.enabled, provider: speechCfg.provider, voice: speechCfg.voice, edgeVoice: speechCfg.edgeVoice, geminiApiKey: speechCfg.geminiApiKey, rate: speechCfg.rate, pitch: speechCfg.pitch },
     asr: {
       enabled: asrEnabled,
       baseUrl: $('cfg-asr-url').value.trim(),
@@ -740,8 +743,10 @@ function onCharacterTap() {
 
 function toggleEdgeVoice() {
   const isEdge = $('cfg-speech-provider').value === 'edge';
-  const el = $('grp-edge-voice');
-  if (el) el.style.display = isEdge ? '' : 'none';
+  for (const id of ['grp-edge-voice', 'grp-gemini-key']) {
+    const el = $(id);
+    if (el) el.style.display = isEdge ? '' : 'none';
+  }
 }
 
 async function boot() {

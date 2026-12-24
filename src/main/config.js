@@ -2,6 +2,12 @@ const path = require('path');
 const fs = require('fs');
 
 // 預設設定。第一次執行會以此為基礎，使用者於設定面板修改後存到 userData/config.json。
+// 所有角色共用的回答規則：角色自帶人設（character.json 的 persona）時也會附上。
+const SHARED_RULES =
+  '一律用繁體中文（台灣用語）回答。' +
+  '當問題牽涉最新資訊、時事、或你不確定的事實時，先呼叫 web_search 工具查找，再根據結果回答，' +
+  '並在答案末尾以 [編號] 標註對應來源。回答盡量精簡、口語、像在跟朋友聊天。';
+
 const DEFAULTS = {
   provider: 'ollama', // 'ollama' | 'openai'
   ollama: {
@@ -23,7 +29,8 @@ const DEFAULTS = {
   // 目前選用的 Live2D 角色（指向某個 *.model3.json，路徑相對於內建伺服器根目錄）
   character: '/assets/live2d/hiyori/Hiyori.model3.json',
   // 語音輸出（TTS，瀏覽器內建語音合成）。ASR（語音輸入）為 v2 預留，尚未實作。
-  speech: { enabled: true, provider: 'edge', voice: '', edgeVoice: 'zh-TW-HsiaoChenNeural', rate: 1.0, pitch: 1.0 },
+  // geminiApiKey：角色聲線（character.json 的 voice.provider = 'gemini'）才會用到。
+  speech: { enabled: true, provider: 'edge', voice: '', edgeVoice: 'zh-TW-HsiaoChenNeural', geminiApiKey: '', rate: 1.0, pitch: 1.0 },
   // 語音輸入（ASR）：OpenAI 相容 /audio/transcriptions。asr.baseUrl/apiKey 有填就用（可指向 Groq），沒填沿用上面 openai。toTraditional=轉寫後用 OpenCC 簡轉繁（台灣用語）。
   asr: { enabled: true, baseUrl: '', apiKey: '', model: 'whisper-1', language: 'zh', toTraditional: true, vad: true, handsFreeIdleSec: 180 },
   // 本地記憶：對話存到 userData/memory.jsonl，發問時關鍵字回想注入脈絡（純本地、不入庫）。
@@ -35,9 +42,7 @@ const DEFAULTS = {
   // 情緒表現：讓 LLM 在回覆標 [情緒:X]，前端解析後驅動表情/動作（見 live2d setEmotion）。
   expression: { enabled: true },
   systemPrompt:
-    '你是一個友善、簡潔的桌面虛擬助手，名字叫小桶（Hiyori）。一律用繁體中文（台灣用語）回答。' +
-    '當問題牽涉最新資訊、時事、或你不確定的事實時，先呼叫 web_search 工具查找，再根據結果回答，' +
-    '並在答案末尾以 [編號] 標註對應來源。回答盡量精簡、口語、像在跟朋友聊天。'
+    '你是一個友善、簡潔的桌面虛擬助手，名字叫小桶（Hiyori）。' + SHARED_RULES
 };
 
 function isObject(v) {
@@ -89,4 +94,4 @@ function saveConfig(partial) {
   return cfg;
 }
 
-module.exports = { DEFAULTS, deepMerge, loadConfig, saveConfig };
+module.exports = { DEFAULTS, SHARED_RULES, deepMerge, loadConfig, saveConfig };

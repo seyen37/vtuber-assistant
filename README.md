@@ -65,6 +65,13 @@ npm run build
 - 對嘴會用模型的 `ParamMouthOpenY` 參數（大多數 Live2D 模型都有）。
 - 選用的角色記在設定檔的 `character`，下次開啟會記得。
 - 若一個角色資料夾內含**多個 `*.model3.json`**（如 Cubism 範例的 nito、epsilon free/pro），下拉會以「**資料夾 / 模型檔名**」分別列出，不會誤判為重複。
+- **角色專屬人設與聲線**：把 [`docs/character.example.json`](docs/character.example.json) 複製成
+  `assets/live2d/<角色>/character.json` 再修改，換角色時人設和聲音就會一起換。
+  - `persona`：取代設定面板的「系統提示」，繁中與找資料標來源的共用規則會保留。
+  - `voice.provider` 目前支援 `gemini`，`voiceId` 可填設計聲線（`voice_…`）或內建聲音 ID，並在 ⚙ 設定填 Gemini API Key。
+    設計聲線只能用建立它的那個 Google 專案的 key，而且有保存期限。
+  - `voice.edgeVoice`：Gemini 失敗時的 Edge 後備；切換後 60 秒內固定用 Edge，避免同一則回覆逐句換聲音。
+  - 語音引擎選「瀏覽器內建（離線）」時不會使用角色聲線。
 
 ⚠️ 授權：內附的 Hiyori / Haru 為 Live2D 官方範例，僅供示範，商用前請另取得授權。
 詳見 `assets/live2d/LICENSE-NOTE.md`。
