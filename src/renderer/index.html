@@ -94,11 +94,12 @@
         <label class="row"><input id="cfg-speech" type="checkbox" /> 啟用語音輸出</label>
         <label>語音引擎
           <select id="cfg-speech-provider">
-            <option value="edge">Edge 雲端語音（自然，需網路）</option>
+            <option value="edge">雲端語音（角色聲線優先，否則 Edge）</option>
             <option value="browser">瀏覽器內建（離線）</option>
           </select>
         </label>
         <label id="grp-edge-voice">Edge 語音 <input id="cfg-edge-voice" type="text" placeholder="zh-TW-HsiaoChenNeural" /></label>
+        <label id="grp-gemini-key">Gemini API Key（角色有專屬聲線時使用，語速不適用）<input id="cfg-gemini-key" type="password" placeholder="AIza…" /></label>
         <label>語音 <select id="cfg-voice"></select></label>
         <label>語速 <span class="inline"><input id="cfg-rate" type="range" min="0.5" max="1.6" step="0.1" /><span id="cfg-rate-val" style="min-width:34px;text-align:right;color:var(--text)"></span></span></label>
       </fieldset>

@@ -2,10 +2,11 @@ const { app, BrowserWindow, ipcMain, shell, Tray, Menu, nativeImage, globalShort
 const path = require('path');
 const http = require('http');
 const fs = require('fs');
-const { loadConfig, saveConfig } = require('./config');
+const { loadConfig, saveConfig, SHARED_RULES } = require('./config');
 const { runAgent } = require('./agent');
 const { transcribe } = require('./asr');
-const tts = require('./tts');
+const { synthesizeSpeech, resetFallback } = require('./speech');
+const { loadCharacterProfile, resolveSystemPrompt } = require('./character');
 const memory = require('./memory');
 const kb = require('./kb');
 
@@ -261,7 +262,7 @@ app.on('will-quit', () => {
 
 // ---- IPC ----
 ipcMain.handle('config:get', () => loadConfig());
-ipcMain.handle('config:save', (_e, cfg) => saveConfig(cfg));
+ipcMain.handle('config:save', (_e, cfg) => { resetFallback(); return saveConfig(cfg); });
 
 // 桌面/桌寵設定：讀取目前值 / 套用並持久化
 ipcMain.handle('desktop:get', () => (loadConfig().desktop) || {});
@@ -269,6 +270,7 @@ ipcMain.handle('desktop:set', (_e, partial) => setDesktop(partial || {}));
 
 ipcMain.handle('chat:send', async (_e, payload) => {
   const cfg = loadConfig();
+  cfg.systemPrompt = resolveSystemPrompt(cfg, loadCharacterProfile(ROOT, cfg.character), SHARED_RULES);
   const history = (payload && payload.history) || [];
   // 依最後一則使用者訊息，注入「知識庫客服」與「本地記憶」脈絡（皆為額外 system 訊息）
   const lastUser = [...history].reverse().find((m) => m.role === 'user');
@@ -362,11 +364,12 @@ ipcMain.handle('asr:transcribe', async (_e, payload) => {
   }
 });
 
-// Edge-TTS：合成文字為 MP3（base64 回傳），renderer 用 Web Audio 播放並做音量對嘴。
+// 合成語音（角色聲線或 Edge，見 speech.js），base64 回傳；renderer 用 Web Audio 播放並做音量對嘴。
 ipcMain.handle('tts:synthesize', async (_e, payload) => {
   try {
-    const buf = await tts.synthesize((payload && payload.text) || '', payload || {});
-    return { ok: true, audioBase64: buf.toString('base64'), mime: 'audio/mpeg' };
+    const cfg = loadConfig();
+    const r = await synthesizeSpeech(payload || {}, cfg, loadCharacterProfile(ROOT, cfg.character));
+    return { ok: true, audioBase64: r.buffer.toString('base64'), mime: r.mime, warning: r.warning };
   } catch (err) {
     return { ok: false, error: String((err && err.message) || err) };
   }
